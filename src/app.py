@@ -65,3 +65,16 @@ def signup_for_activity(activity_name: str, email: str):
     # Add student
     activity["participants"].append(email)
     return {"message": f"Signed up {email} for {activity_name}"}
+
+
+if __name__ == "__main__":
+    """Run the FastAPI app with Uvicorn.
+
+    This allows starting the app via `python src/app.py` (or `python app.py` from
+    inside the `src/` folder) and supports the `PORT` environment variable that
+    GitHub Codespaces and other platforms use to expose a port.
+    """
+    import uvicorn
+
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port, reload=True)
