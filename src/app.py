@@ -7,16 +7,19 @@ for extracurricular activities at Mergington High School.
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, FileResponse
 import os
 from pathlib import Path
 
 app = FastAPI(title="Mergington High School API",
               description="API for viewing and signing up for extracurricular activities")
 
-# Mount the static files directory
+# note: the current directory is used for static file paths and also in
+# the launch logic below.
 current_dir = Path(__file__).parent
-app.mount("/static", StaticFiles(directory=os.path.join(Path(__file__).parent,
+
+# Mount the static files directory
+app.mount("/static", StaticFiles(directory=os.path.join(current_dir,
           "static")), name="static")
 
 # In-memory activity database
@@ -44,7 +47,14 @@ activities = {
 
 @app.get("/")
 def root():
-    return RedirectResponse(url="/static/index.html")
+    """Serve the main HTML page directly instead of redirecting.
+
+    Using FileResponse avoids potential issues with proxies or port
+    translations that might not handle redirects cleanly. This keeps the
+    root path simple and ensures the app can be accessed from the
+    GitHub.dev preview URL without a redirect.
+    """
+    return FileResponse(os.path.join(current_dir, "static", "index.html"))
 
 
 @app.get("/activities")
@@ -65,3 +75,14 @@ def signup_for_activity(activity_name: str, email: str):
     # Add student
     activity["participants"].append(email)
     return {"message": f"Signed up {email} for {activity_name}"}
+
+
+# Optional entrypoint allowing the application to be started by executing
+# the module directly.  Many hosting platforms (including Codespaces
+# previews) set a PORT environment variable rather than hardcoding 8000.
+# Using os.environ.get ensures we bind to that port if provided.
+if __name__ == "__main__":
+    import uvicorn
+
+    port = int(os.environ.get("PORT", 8000))
+    uvicorn.run("src.app:app", host="0.0.0.0", port=port, reload=True)
